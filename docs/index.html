@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>InvoiceSplit Pro · 电子发票/报销凭证智能命名与台账汇总器</title>
+<style>
+  :root {
+    --bg: #0c1222; --panel: #131c33; --card: #1a2542; --border: #2a3a63;
+    --text: #e8eefc; --muted: #95a7cb; --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 18px 24px; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; background: rgba(19,28,51,.94); position: sticky; top: 0; z-index: 20; }
+  .brand { font-weight: 700; font-size: 18px; }
+  .brand span { color: var(--accent); }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: rgba(56,189,248,.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,.35); }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 18px 24px; display: grid; grid-template-columns: 440px 1fr; gap: 16px; }
+  @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, textarea { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+  textarea { min-height: 290px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; line-height: 1.5; }
+  .btn { cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 8px 13px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #071320; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; color: var(--muted); }
+  .stat b { display: block; font-size: 18px; color: #fff; margin-bottom: 2px; }
+  .stat.warn b { color: var(--warn); }
+  .stat.err b { color: var(--err); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+  th { color: var(--muted); font-size: 12px; }
+  .pill { font-size: 11px; padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+  .pill.ok { background: rgba(34,197,94,.16); color: #86efac; }
+  .pill.dup { background: rgba(239,68,68,.2); color: #fca5a5; }
+  .pill.ocr { background: rgba(245,158,11,.2); color: #fcd34d; }
+  .alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.4); color: #fecaca; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #bae6fd; }
+  .links { font-size: 12px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  .links a { color: #7dd3fc; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <div class="brand">InvoiceSplit <span>Pro</span></div>
+    <span class="badge">100% 本地零上传 · MIT/BSD 合规</span>
+    <span class="badge">中文数电票 + 英文 Invoice · 防重复报销</span>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn" id="btnSample">加载演示凭证（含重复+扫描页）</button>
+    <button class="btn" id="btnMd">导出 Markdown 台账</button>
+    <button class="btn primary" id="btnCsv">导出 Excel 兼容 CSV (UTF-8-BOM)</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel">
+    <div>
+      <label>文件命名模板（支持 <code>{date}</code> <code>{seller}</code> <code>{amount}</code> <code>{invoice_no}</code> <code>{type}</code>）</label>
+      <input type="text" id="tplInput" value="{date}_{seller}_{amount}_{invoice_no}" />
+    </div>
+    <div>
+      <label>粘贴多页发票/凭证文本（用 <code>---PAGE---</code> 分隔每页，或粘贴文本清单）</label>
+      <textarea id="rawText"></textarea>
+    </div>
+    <div class="links">
+      <a href="https://github.com/MrJNLiang/invoicesplit-pro" target="_blank">GitHub (MIT)</a>
+      <a href="https://apify.com/linberingo2233/invoicesplit-pro-voucher-renamer" target="_blank">Apify 云端 API</a>
+      <span>真实二进制多页 PDF 拆分 + .xlsx 合计公式请用 CLI / WorkBuddy Skill</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="stats">
+      <div class="stat"><b id="stCount">0</b>识别凭证数</div>
+      <div class="stat"><b id="stTotal">¥0.00</b>报销合计</div>
+      <div class="stat err"><b id="stDup">0</b>重复报销预警</div>
+      <div class="stat warn"><b id="stOcr">0</b>扫描件需 OCR</div>
+    </div>
+    <div id="dupAlert" class="alert" style="display:none;"></div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>页码</th><th>日期</th><th>销售方 / Vendor</th><th>金额</th><th>发票号</th><th>规范文件名</th><th>状态</th></tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script>
+const SAMPLE_TEXT = `电子发票（普通发票）
+发票号码：26442000000012345678
+开票日期：2026年12月01日
+销售方名称：深圳顺丰泰森控股有限公司
+购买方名称：星火科技有限公司
+价税合计（小写）¥128.50
+---PAGE---
+电子发票（增值税专用发票）
+发票号码：26442000000088888888
+开票日期：2026年12月02日
+销售方名称：阿里云计算有限公司
+价税合计（小写）￥1,560.00
+---PAGE---
+销货清单（续页）
+发票号码：26442000000088888888
+开票日期：2026年12月02日
+销售方名称：阿里云计算有限公司
+---PAGE---
+INVOICE
+Invoice #INV-2026-009
+Invoice Date: 2026-12-03
+Vendor: Acme Cloud Inc
+Total: $49.99
+---PAGE---
+电子发票（普通发票）
+发票号码：26442000000012345678
+开票日期：2026年12月01日
+销售方名称：深圳顺丰泰森控股有限公司
+价税合计（小写）¥128.50
+---PAGE---
+`;
+
+function esc(s){ return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function cleanSeg(s, maxLen=28){
+  return String(s||"未知").replace(/[\\/:*?"<>|\r\n\t]+/g,"").replace(/\s+/g,"").slice(0,maxLen) || "未知";
+}
+
+function parsePage(txt, pageNum){
+  const compact = txt.replace(/\s+/g,"");
+  if (compact.length < 12) {
+    return { page: pageNum, needsOcr: true, invoiceNo:"", date:"", seller:"", amount:0, currency:"CNY", type:"扫描件" };
+  }
+  const invMatch = txt.match(/发票号码[：:\s]*([0-9]{8,20})/) || txt.match(/Invoice\s*(?:#|No\.?|Number)[：:\s]*([A-Za-z0-9\-]+)/i);
+  const cnDate = txt.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
+  const isoDate = txt.match(/(?:日期|Date)[：:\s]*(\d{4}[-/.]\d{1,2}[-/.]\d{1,2})/i);
+  let date = "";
+  if (cnDate) date = `${cnDate[1]}-${cnDate[2].padStart(2,"0")}-${cnDate[3].padStart(2,"0")}`;
+  else if (isoDate) date = isoDate[1].replace(/[/.]/g,"-");
+
+  const sellerMatch = txt.match(/销售方名称[：:\s]*([^\n\r]+)/) || txt.match(/(?:Vendor|From|Seller)[：:\s]*([^\n\r]+)/i);
+  const cnAmt = txt.match(/(?:价税合计[^\n]*?[¥￥]|小写[^\n]*?[¥￥]|[¥￥])\s*([0-9,]+(?:\.\d{1,2})?)/);
+  const enAmt = txt.match(/(?:Total|Amount\s*Due)[^\n]*?(USD|\$|EUR|€|GBP|£)\s*([0-9,]+(?:\.\d{1,2})?)/i);
+
+  let amount = 0, currency = "CNY";
+  if (cnAmt) { amount = parseFloat(cnAmt[1].replace(/,/g,"")) || 0; currency = "CNY"; }
+  else if (enAmt) {
+    amount = parseFloat(enAmt[2].replace(/,/g,"")) || 0;
+    const sym = enAmt[1].toUpperCase();
+    currency = (sym === "$" || sym === "USD") ? "USD" : (sym === "€" || sym === "EUR") ? "EUR" : "GBP";
+  }
+  const isCont = /续页|销货清单|Page\s*[2-9]\s*of/i.test(txt);
+  return {
+    page: pageNum,
+    needsOcr: false,
+    isCont,
+    invoiceNo: invMatch ? invMatch[1].trim() : "",
+    date,
+    seller: sellerMatch ? sellerMatch[1].trim() : "",
+    amount,
+    currency,
+    type: /行程单/.test(txt) ? "行程单" : /INVOICE/i.test(txt) ? "Invoice" : "电子发票"
+  };
+}
+
+let latestVouchers = [];
+function analyze(){
+  const raw = document.getElementById("rawText").value;
+  const tpl = document.getElementById("tplInput").value.trim() || "{date}_{seller}_{amount}_{invoice_no}";
+  const pages = raw.split(/\n?---PAGE---\n?/i).map((t, i) => parsePage(t, i+1));
+  const groups = [];
+  for (const p of pages) {
+    const prev = groups[groups.length - 1];
+    if (prev && !p.needsOcr && !prev.needsOcr && ((p.invoiceNo && p.invoiceNo === prev.invoiceNo) || p.isCont)) {
+      prev.pages.push(p.page);
+      if (!prev.amount && p.amount) prev.amount = p.amount;
+      continue;
+    }
+    groups.push({ ...p, pages: [p.page] });
+  }
+  const seenInv = new Map();
+  const usedNames = new Map();
+  const totals = {};
+  let dupCount = 0, ocrCount = 0;
+
+  groups.forEach((g, idx) => {
+    g.duplicate = false;
+    if (g.needsOcr) ocrCount++;
+    if (g.invoiceNo) {
+      if (seenInv.has(g.invoiceNo)) { g.duplicate = true; dupCount++; }
+      else seenInv.set(g.invoiceNo, idx + 1);
+    }
+    if (!g.needsOcr && !g.duplicate && g.amount > 0) {
+      totals[g.currency] = (totals[g.currency] || 0) + g.amount;
+    }
+    const amtTok = g.amount ? (g.currency === "CNY" ? `${g.amount.toFixed(2)}元` : `${g.currency}${g.amount.toFixed(2)}`) : "0元";
+    let base = tpl
+      .replace(/\{date\}/g, cleanSeg(g.date || "无日期", 12))
+      .replace(/\{seller\}/g, cleanSeg(g.seller || (g.needsOcr ? "扫描件待OCR" : "未知商户"), 20))
+      .replace(/\{amount\}/g, cleanSeg(amtTok, 16))
+      .replace(/\{invoice_no\}/g, cleanSeg(g.invoiceNo || `P${g.pages[0]}`, 24))
+      .replace(/\{type\}/g, cleanSeg(g.type, 10));
+    const n = (usedNames.get(base) || 0) + 1;
+    usedNames.set(base, n);
+    g.filename = (n > 1 ? `${base}_${n}` : base) + ".pdf";
+  });
+
+  latestVouchers = groups;
+  document.getElementById("stCount").textContent = groups.length;
+  document.getElementById("stTotal").textContent = Object.entries(totals).map(([c,v]) => `${c==="CNY"?"¥":c+" "}${v.toFixed(2)}`).join(" + ") || "¥0.00";
+  document.getElementById("stDup").textContent = dupCount;
+  document.getElementById("stOcr").textContent = ocrCount;
+
+  const dupBox = document.getElementById("dupAlert");
+  const dups = groups.filter(g => g.duplicate);
+  if (dups.length) {
+    dupBox.style.display = "block";
+    dupBox.innerHTML = `⚠️ 拦截到 <b>${dups.length}</b> 张重复报销发票（已自动排除在去重合计外）：` + dups.map(d => `<code>${esc(d.invoiceNo)}</code> (第 ${d.pages.join("-")} 页)`).join("、");
+  } else dupBox.style.display = "none";
+
+  document.getElementById("tbody").innerHTML = groups.map(g => `
+    <tr>
+      <td>P${g.pages.join("-")}</td>
+      <td>${esc(g.date || "—")}</td>
+      <td>${esc(g.seller || "—")}</td>
+      <td>${g.amount ? esc((g.currency==="CNY"?"¥":g.currency+" ") + g.amount.toFixed(2)) : "—"}</td>
+      <td><code>${esc(g.invoiceNo || "—")}</code></td>
+      <td><code>${esc(g.filename)}</code></td>
+      <td>${g.needsOcr ? '<span class="pill ocr">需 OCR</span>' : g.duplicate ? '<span class="pill dup">重复预警</span>' : '<span class="pill ok">正常</span>'}</td>
+    </tr>`).join("");
+}
+
+function download(name, content, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type }));
+  a.download = name; a.click();
+}
+document.getElementById("btnSample").onclick = () => { document.getElementById("rawText").value = SAMPLE_TEXT; analyze(); };
+document.getElementById("btnCsv").onclick = () => {
+  const header = ["页码","日期","销售方","币种","金额","发票号码","建议文件名","状态"];
+  const rows = latestVouchers.map(g => [
+    `P${g.pages.join("-")}`, g.date, g.seller, g.currency, g.amount.toFixed(2), `="${g.invoiceNo}"`, g.filename,
+    g.needsOcr ? "需OCR" : g.duplicate ? "重复发票" : "正常"
+  ]);
+  const csv = "\uFEFF" + [header, ...rows].map(r => r.map(x => `"${String(x||"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  download("reimbursement_ledger.csv", csv, "text/csv;charset=utf-8");
+};
+document.getElementById("btnMd").onclick = () => {
+  const md = `# InvoiceSplit Pro 报销台账汇总\n\n| 页码 | 日期 | 销售方 | 金额 | 发票号码 | 建议文件名 | 状态 |\n| :--- | :--- | :--- | ---: | :--- | :--- | :---: |\n` +
+    latestVouchers.map(g => `| P${g.pages.join("-")} | ${g.date||"—"} | ${g.seller||"—"} | ${g.currency} ${g.amount.toFixed(2)} | ${g.invoiceNo||"—"} | \`${g.filename}\` | ${g.needsOcr?"需OCR":g.duplicate?"重复预警":"正常"} |`).join("\n") + "\n";
+  download("reimbursement_ledger.md", md, "text/markdown;charset=utf-8");
+};
+["rawText","tplInput"].forEach(id => document.getElementById(id).addEventListener("input", analyze));
+document.getElementById("rawText").value = SAMPLE_TEXT;
+analyze();
+</script>
+</body>
+</html>

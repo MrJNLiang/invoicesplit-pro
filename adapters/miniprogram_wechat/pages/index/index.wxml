@@ -1,0 +1,7 @@
+<view class="box">
+  <view class="title">InvoiceSplit Pro · 发票凭证拆分与报销台账</view>
+  <textarea class="inp" placeholder="粘贴内容快速预览..." bindinput="onInput" value="{{raw}}"></textarea>
+  <button type="primary" bindtap="onRun">立即处理</button>
+  <view class="out">{{result}}</view>
+  <ad unit-id="adunit-invoicesplit-banner"></ad>
+</view>

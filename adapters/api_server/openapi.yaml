@@ -1,0 +1,178 @@
+openapi: 3.0.3
+info:
+  title: InvoiceSplit Pro API
+  version: 1.0.0
+  description: >-
+    MIT/BSD bilingual PDF & text invoice splitter, safe auto-renamer
+    ({date}_{seller}_{amount}_{invoice_no}), duplicate reimbursement detector,
+    needs_ocr scanner guard, and UTF-8-BOM CSV / Markdown ledger API.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+servers:
+  - url: https://api.invoicesplit-pro.example.com
+    description: Production / RapidAPI Hub Server
+paths:
+  /health:
+    get:
+      summary: Service health check
+      operationId: healthCheck
+      responses:
+        '200':
+          description: Healthy service response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  service:
+                    type: string
+                    example: invoicesplit-pro
+                  version:
+                    type: string
+                    example: 1.0.0
+  /v1/vouchers/parse-text:
+    post:
+      summary: Parse & deduplicate plain-text or JSON invoice batches
+      operationId: parseTextVouchers
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                filename:
+                  type: string
+                  default: vouchers.txt
+                content:
+                  type: string
+                  description: Multi-page invoice text separated by ---PAGE--- or a JSON voucher list.
+                naming_template:
+                  type: string
+                  default: '{date}_{seller}_{amount}_{invoice_no}'
+                merge_same_invoice:
+                  type: boolean
+                  default: true
+                include_csv:
+                  type: boolean
+                  default: true
+                include_markdown:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Parsed vouchers, duplicate warnings, currency totals, and ledgers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  voucher_count:
+                    type: integer
+                  split_filenames:
+                    type: array
+                    items:
+                      type: string
+                  total_amount_by_currency:
+                    type: object
+                  duplicate_warnings:
+                    type: array
+                    items:
+                      type: object
+                  csv_ledger:
+                    type: string
+                  markdown_report:
+                    type: string
+  /v1/vouchers/split-pdf:
+    post:
+      summary: Split merged invoice PDF via multipart upload or base64 JSON
+      operationId: splitPdfVouchers
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                naming_template:
+                  type: string
+                  default: '{date}_{seller}_{amount}_{invoice_no}'
+                merge_same_invoice:
+                  type: boolean
+                  default: true
+                include_split_pdf_base64:
+                  type: boolean
+                  default: false
+                include_csv:
+                  type: boolean
+                  default: true
+                include_markdown:
+                  type: boolean
+                  default: true
+          application/json:
+            schema:
+              type: object
+              required: [pdf_base64]
+              properties:
+                filename:
+                  type: string
+                  default: batch.pdf
+                pdf_base64:
+                  type: string
+                  description: Base64-encoded PDF document bytes.
+                naming_template:
+                  type: string
+                  default: '{date}_{seller}_{amount}_{invoice_no}'
+                merge_same_invoice:
+                  type: boolean
+                  default: true
+                include_split_pdf_base64:
+                  type: boolean
+                  default: false
+                include_csv:
+                  type: boolean
+                  default: true
+                include_markdown:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Split PDF voucher metadata, duplicate alerts, needs_ocr pages, and ledgers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  total_pages:
+                    type: integer
+                  voucher_count:
+                    type: integer
+                  split_filenames:
+                    type: array
+                    items:
+                      type: string
+                  duplicate_warnings:
+                    type: array
+                    items:
+                      type: object
+                  needs_ocr_pages:
+                    type: array
+                    items:
+                      type: object
+                  csv_ledger:
+                    type: string
+                  markdown_report:
+                    type: string

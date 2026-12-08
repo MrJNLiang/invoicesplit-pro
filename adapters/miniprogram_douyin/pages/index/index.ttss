@@ -1,0 +1,1 @@
+.box{padding:24rpx}.title{font-size:34rpx;font-weight:700;margin-bottom:20rpx}.inp{width:100%;min-height:220rpx;border:1px solid #cbd5e1;padding:16rpx;margin-bottom:16rpx}.out{margin-top:20rpx;white-space:pre-wrap;font-size:26rpx}

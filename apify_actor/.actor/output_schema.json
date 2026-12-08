@@ -1,0 +1,13 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "InvoiceSplit Pro Output",
+  "description": "Extracted bilingual invoice vouchers, safe split filenames, duplicate reimbursement warnings, needs_ocr scanned-page alerts, and CSV/Markdown expense ledgers stored in the default dataset.",
+  "properties": {
+    "results": {
+      "type": "string",
+      "title": "Split Vouchers & Expense Ledger Dataset",
+      "description": "JSON dataset items containing individual parsed vouchers (with optional split PDF base64) and a financial ledger summary.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    }
+  }
+}

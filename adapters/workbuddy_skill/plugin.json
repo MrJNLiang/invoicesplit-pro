@@ -1,0 +1,21 @@
+{
+  "id": "invoicesplit-pro-voucher-renamer",
+  "name": "InvoiceSplit Pro 发票智能拆分命名与报销台账",
+  "version": "1.0.0",
+  "type": "skill",
+  "license": "MIT",
+  "pricing": {
+    "model": "free",
+    "price_cny": 0,
+    "launch_paid_price_cny": 9.9,
+    "pro_price_cny": 19.9,
+    "currency": "CNY",
+    "strategy": "冷启动免费冲量，签约后切换 ¥9.9–¥19.9 专业财务买断版"
+  },
+  "entry": "run_invoicesplit.py",
+  "readme": "SKILL.md",
+  "categories": ["finance", "office", "pdf", "accounting", "reimbursement"],
+  "runtime": "python3",
+  "requirements": ["pypdf", "pdfplumber", "openpyxl"],
+  "notes": "PDF splitting requires pypdf/pdfplumber and .xlsx export requires openpyxl (all MIT/BSD-3-Clause); plain-text/JSON voucher parsing, duplicate detection, UTF-8-BOM CSV, and Markdown ledger work with Python stdlib alone."
+}

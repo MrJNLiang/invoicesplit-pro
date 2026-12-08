@@ -1,0 +1,43 @@
+{
+  "actorSpecification": 1,
+  "name": "invoicesplit-pro-voucher-splitter",
+  "title": "InvoiceSplit Pro — PDF Invoice Splitter & Expense Ledger API",
+  "description": "MIT/BSD bilingual PDF invoice & reimbursement voucher splitter, auto-renamer ({date}_{seller}_{amount}_{invoice_no}), duplicate invoice detector, needs_ocr scanner guard, and CSV/Markdown/JSON expense ledger exporter.",
+  "version": "1.0",
+  "meta": {
+    "templateId": "python-empty"
+  },
+  "input": "./input_schema.json",
+  "output": "./output_schema.json",
+  "dockerfile": "../Dockerfile",
+  "storages": {
+    "dataset": {
+      "actorSpecification": 1,
+      "title": "InvoiceSplit Pro Voucher & Ledger Results",
+      "views": {
+        "overview": {
+          "title": "Vouchers Overview",
+          "transformation": {
+            "fields": [
+              "record_type",
+              "status",
+              "suggested_filename",
+              "voucher_type",
+              "issue_date",
+              "seller",
+              "currency",
+              "amount",
+              "invoice_no",
+              "page_count",
+              "is_duplicate",
+              "needs_ocr"
+            ]
+          },
+          "display": {
+            "component": "table"
+          }
+        }
+      }
+    }
+  }
+}

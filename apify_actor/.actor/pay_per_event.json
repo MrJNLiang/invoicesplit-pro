@@ -1,0 +1,17 @@
+{
+  "pricingModel": "PAY_PER_EVENT",
+  "events": [
+    {
+      "eventName": "apify-actor-start",
+      "eventTitle": "Actor run start (Early-Bird Launch Price)",
+      "eventDescription": "Ultra-low launch start fee per run (zero proxy / zero GPU overhead).",
+      "eventPriceUsd": 0.001
+    },
+    {
+      "eventName": "voucher-processed",
+      "eventTitle": "Invoice / reimbursement voucher processed",
+      "eventDescription": "Charged per logical invoice or reimbursement voucher parsed, deduplicated, and named.",
+      "eventPriceUsd": 0.0005
+    }
+  ]
+}

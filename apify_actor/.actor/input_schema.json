@@ -1,0 +1,60 @@
+{
+  "title": "InvoiceSplit Pro Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "urls": {
+      "title": "Invoice PDF / Text URLs",
+      "type": "array",
+      "description": "Public HTTP(S) URLs pointing to merged invoice PDFs, plain-text vouchers, or JSON voucher lists.",
+      "editor": "stringList"
+    },
+    "inlineDocuments": {
+      "title": "Inline Invoice Documents (PDF Base64 or Text)",
+      "type": "array",
+      "description": "List of inline invoice objects: {\"filename\": \"batch.pdf\", \"base64\": \"...\"} or {\"filename\": \"vouchers.txt\", \"content\": \"...\"}.",
+      "editor": "json",
+      "prefill": [
+        {
+          "filename": "demo_vouchers.txt",
+          "content": "电子发票（普通发票）\n发票号码：26442000000012345678\n开票日期：2026年12月01日\n销售方名称：深圳顺丰泰森控股有限公司\n价税合计（小写）¥128.50\n---PAGE---\nInvoice #INV-2026-009\nDate: 2026-12-03\nVendor: Acme Cloud Inc\nTotal: $49.99\n"
+        }
+      ]
+    },
+    "namingTemplate": {
+      "title": "Voucher Filename Template",
+      "type": "string",
+      "description": "Safe filename template using placeholders such as {date}, {seller}, {amount}, {currency}, {invoice_no}, {voucher_type}, and {pages}.",
+      "editor": "textfield",
+      "default": "{date}_{seller}_{amount}_{invoice_no}"
+    },
+    "mergeSameInvoice": {
+      "title": "Merge Multi-Page Continuation Invoices",
+      "type": "boolean",
+      "description": "Automatically merge consecutive pages sharing the same invoice number or explicit continuation markers (续页, 销货清单, Page 2 of N) into one voucher.",
+      "editor": "checkbox",
+      "default": true
+    },
+    "includeSplitPdfBase64": {
+      "title": "Include Split Single-Voucher PDFs (Base64)",
+      "type": "boolean",
+      "description": "When PDF inputs are provided, attach base64-encoded split single-voucher PDF bytes to each voucher output item.",
+      "editor": "checkbox",
+      "default": false
+    },
+    "includeCsvLedger": {
+      "title": "Include UTF-8-BOM CSV Reimbursement Ledger",
+      "type": "boolean",
+      "description": "Include an Excel-safe UTF-8-BOM CSV reimbursement ledger in the summary output item.",
+      "editor": "checkbox",
+      "default": true
+    },
+    "includeMarkdownReport": {
+      "title": "Include Markdown Financial Summary Report",
+      "type": "boolean",
+      "description": "Include a Markdown financial summary with currency totals, duplicate warnings, and needs_ocr alerts in the summary output item.",
+      "editor": "checkbox",
+      "default": true
+    }
+  }
+}
